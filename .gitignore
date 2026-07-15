@@ -1,4 +1,5 @@
 _work/
 dist/
+_artifact/
 node_modules/
 *.tar.xz
