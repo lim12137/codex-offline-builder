@@ -1,0 +1,45 @@
+name: build-offline-codex
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      codex_version:
+        description: "Codex CLI 版本"
+        required: false
+        default: "0.144.4"
+      node_version:
+        description: "捆绑的 Node.js 版本 (含 v 前缀)"
+        required: false
+        default: "v24.14.0"
+
+permissions:
+  contents: write   # 仅打 tag/release 时需要
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 构建离线包
+        env:
+          CODEX_VERSION: ${{ github.event.inputs.codex_version || '0.144.4' }}
+          NODE_VERSION: ${{ github.event.inputs.node_version || 'v24.14.0' }}
+        run: bash build.sh
+
+      - name: 上传构建产物 (artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: codex-offline-linux-arm64
+          path: dist/*
+          if-no-files-found: error
+
+      - name: 发布到 Release (仅 tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
